@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SoccerSite · Top 10 parser (flag URL real)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(145deg, #0b1f2a 0%, #1a2f3b 100%);
+            color: #eef4f8;
+            padding: 24px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            padding: 16px 0 24px;
+            border-bottom: 1px solid #3a5060;
+            margin-bottom: 32px;
+        }
+        
+        h1 {
+            font-size: 2.8rem;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #f5b042, #fdd97c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 6px;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            color: #b0c7d4;
+            font-weight: 300;
+        }
+        
+        .card {
+            background: rgba(18, 34, 43, 0.8);
+            backdrop-filter: blur(3px);
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 20px 30px -10px rgba(0,0,0,0.6);
+            border: 1px solid #3d5564;
+        }
+        
+        h2 {
+            font-size: 1.9rem;
+            margin-bottom: 20px;
+            color: #f8cb6e;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 2px solid #f8cb6e30;
+            padding-bottom: 12px;
+        }
+        
+        .results-grid {
+            background: #0f262f;
+            border-radius: 18px;
+            padding: 16px;
+            max-height: 500px;
+            overflow-y: auto;
+            font-size: 0.9rem;
+            border: 1px solid #2f4b57;
+        }
+        
+        .league-section {
+            background: #17323d;
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 24px;
+            border-left: 6px solid #f5b042;
+        }
+        
+        .league-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #fdd97c;
+            margin-bottom: 16px;
+        }
+        
+        .league-flag-img {
+            width: 28px;
+            height: 20px;
+            object-fit: cover;
+            border-radius: 3px;
+        }
+        
+        .match-row {
+            display: grid;
+            grid-template-columns: 2.2fr 1.5fr 0.7fr 1.2fr 0.8fr 0.6fr;
+            gap: 8px;
+            background: #1f3f4b;
+            margin: 6px 0;
+            padding: 10px 14px;
+            border-radius: 30px;
+            align-items: center;
+            font-size: 0.85rem;
+            border: 1px solid #3d6575;
+        }
+        
+        .match-row.header {
+            background: #0b262f;
+            font-weight: 600;
+            color: #bdd7e3;
+            border: none;
+            font-size: 0.8rem;
+        }
+        
+        .match-row .teams {
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .match-row .tip-badge {
+            background: #f5b04220;
+            border: 1px solid #f5b04260;
+            padding: 4px 8px;
+            border-radius: 30px;
+            font-weight: 600;
+            color: #fdd97c;
+            text-align: center;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+        
+        .match-row .score-badge {
+            font-family: monospace;
+            font-weight: 700;
+            color: #f0f0f0;
+            background: #0d3942;
+            padding: 2px 8px;
+            border-radius: 20px;
+            text-align: center;
+        }
+        
+        .match-row .result-badge {
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-weight: 600;
+            text-align: center;
+            background: #2c3e50;
+        }
+        .result-badge.win { background: #1f7b4d; color: white; }
+        .result-badge.pending { background: #7a6000; color: #ffe484; }
+        
+        .json-output {
+            background: #0a1c24;
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid #3a6579;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            overflow-x: auto;
+            max-height: 380px;
+            color: #cde3ed;
+        }
+        
+        .no-data {
+            text-align: center;
+            color: #809caa;
+            font-style: italic;
+            padding: 32px;
+        }
+        
+        .stats-badge {
+            background: #2b4d5b;
+            padding: 4px 10px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            color: #e2f0f5;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 32px;
+            color: #62838f;
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>⚽ SoccerSite · Top 10 parser (flag URL)</h1>
+        <div class="subtitle">leagueflag agora é uma URL de imagem (flagcdn.com)</div>
+    </header>
+
+    <div class="card">
+        <h2>📊 Jogos do Top 10 (com bandeira URL)</h2>
+        <div class="results-grid" id="resultsGrid">
+            <div class="no-data">⏳ aguardando conteúdo HTML...</div>
+        </div>
+
+        <div style="margin-top: 28px;">
+            <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 12px;">
+                <span style="font-size: 1.2rem;">📋 JSON final (array de jogos)</span>
+                <span class="stats-badge" id="matchCount">0 jogos</span>
+            </div>
+            <div class="json-output" id="jsonOutput">[]</div>
+        </div>
+    </div>
+    <footer>leagueflag = imagem real da bandeira (ex: https://flagcdn.com/w320/es.png) · resultado só win se encerrado</footer>
+</div>
+
+<script>
+    // ------------------------------------------------------------
+    //  recebe HTML do Android
+    // ------------------------------------------------------------
+    var htmlContentVariable = '';
+
+    function setHtmlContent(html) {
+        htmlContentVariable = html;
+        parseAndDisplay();
+    }
+
+    // ------------------------------------------------------------
+    //  Mapa de nomes de países para códigos ISO 3166-1 alpha-2
+    // ------------------------------------------------------------
+    const countryToIso = {
+        'Spain': 'es',
+        'England': 'gb-eng', // ou 'gb' genérico, mas usaremos 'gb-eng' para distinguir
+        'Germany': 'de',
+        'France': 'fr',
+        'Netherlands': 'nl',
+        'Italy': 'it',
+        'Portugal': 'pt',
+        'Belgium': 'be',
+        'Scotland': 'gb-sct',
+        'Wales': 'gb-wls',
+        'Turkey': 'tr',
+        'Russia': 'ru',
+        'Ukraine': 'ua',
+        'Poland': 'pl',
+        'Sweden': 'se',
+        'Norway': 'no',
+        'Denmark': 'dk',
+        'Switzerland': 'ch',
+        'Austria': 'at',
+        'Greece': 'gr',
+        'Croatia': 'hr',
+        'Czech Republic': 'cz',
+        'Romania': 'ro',
+        'Bulgaria': 'bg',
+        'Serbia': 'rs',
+        'Slovakia': 'sk',
+        'Slovenia': 'si',
+        'Hungary': 'hu',
+        'Finland': 'fi',
+        'Ireland': 'ie',
+        'Wales': 'gb-wls',
+        'Northern Ireland': 'gb-nir',
+        'Iceland': 'is',
+        'Bosnia': 'ba',
+        'Albania': 'al',
+        'North Macedonia': 'mk',
+        'Montenegro': 'me',
+        'Kosovo': 'xk',
+        'Luxembourg': 'lu',
+        'Malta': 'mt',
+        'Cyprus': 'cy',
+        'Estonia': 'ee',
+        'Latvia': 'lv',
+        'Lithuania': 'lt',
+        'Belarus': 'by',
+        'Moldova': 'md',
+        'Georgia': 'ge',
+        'Armenia': 'am',
+        'Azerbaijan': 'az',
+        'Kazakhstan': 'kz',
+        'Israel': 'il',
+        'United States': 'us',
+        'Mexico': 'mx',
+        'Canada': 'ca',
+        'Brazil': 'br',
+        'Argentina': 'ar',
+        'Colombia': 'co',
+        'Chile': 'cl',
+        'Uruguay': 'uy',
+        'Paraguay': 'py',
+        'Peru': 'pe',
+        'Ecuador': 'ec',
+        'Venezuela': 've',
+        'Bolivia': 'bo',
+        'Japan': 'jp',
+        'South Korea': 'kr',
+        'China': 'cn',
+        'Australia': 'au',
+        'New Zealand': 'nz',
+        'South Africa': 'za',
+        'Nigeria': 'ng',
+        'Egypt': 'eg',
+        'Morocco': 'ma',
+        'Tunisia': 'tn',
+        'Algeria': 'dz',
+        'Senegal': 'sn',
+        'Ghana': 'gh',
+        'Cameroon': 'cm',
+        'Ivory Coast': 'ci',
+        'Mali': 'ml',
+        'Burkina Faso': 'bf',
+        'DR Congo': 'cd',
+        'Zambia': 'zm',
+        'Angola': 'ao',
+        'Mozambique': 'mz',
+        'Zimbabwe': 'zw',
+        'Uganda': 'ug',
+        'Kenya': 'ke',
+        'Ethiopia': 'et',
+        'Tanzania': 'tz',
+        'Sudan': 'sd',
+        'Libya': 'ly',
+        'Saudi Arabia': 'sa',
+        'Iran': 'ir',
+        'Iraq': 'iq',
+        'Kuwait': 'kw',
+        'Qatar': 'qa',
+        'UAE': 'ae',
+        'Oman': 'om',
+        'Yemen': 'ye',
+        'Jordan': 'jo',
+        'Lebanon': 'lb',
+        'Syria': 'sy',
+        'Palestine': 'ps',
+        'India': 'in',
+        'Pakistan': 'pk',
+        'Bangladesh': 'bd',
+        'Sri Lanka': 'lk',
+        'Afghanistan': 'af',
+        'Uzbekistan': 'uz',
+        'Turkmenistan': 'tm',
+        'Kyrgyzstan': 'kg',
+        'Tajikistan': 'tj',
+        'Indonesia': 'id',
+        'Malaysia': 'my',
+        'Singapore': 'sg',
+        'Thailand': 'th',
+        'Vietnam': 'vn',
+        'Philippines': 'ph',
+        'Myanmar': 'mm',
+        'Cambodia': 'kh',
+        'Laos': 'la',
+        'Taiwan': 'tw',
+        'Hong Kong': 'hk',
+        'Macau': 'mo',
+        'Mongolia': 'mn',
+        'Nepal': 'np',
+        'Bhutan': 'bt',
+        'Maldives': 'mv',
+        'Brunei': 'bn'
+    };
+
+    function getFlagUrl(countryName) {
+        if (!countryName) return 'https://www.soccersite.com/images/flags/default.png';
+        // Normaliza: remove espaços extras, capitalização etc.
+        const normalized = countryName.trim();
+        // Tenta correspondência direta
+        let code = countryToIso[normalized];
+        if (code) {
+            // Para Inglaterra, Escócia, etc., usamos subdivisões, mas flagcdn não tem. Vamos tratar com domínio diferente? 
+            // Para simplificar, usaremos flagcdn.com com código do país (ex: gb para Grã-Bretanha), mas pode não ser exato.
+            // Alguns casos especiais:
+            if (code === 'gb-eng' || code === 'gb-sct' || code === 'gb-wls' || code === 'gb-nir') {
+                // Para Inglaterra, usamos bandeira da Inglaterra (emojipedia ou bandeira específica). 
+                // Flagcdn não tem subdivisões. Vamos usar um placeholder ou bandeira do Reino Unido.
+                // Melhor: usar um serviço que ofereça bandeiras de países constituintes, mas para simplificar, usaremos a bandeira do Reino Unido.
+                return 'https://flagcdn.com/w320/gb.png';
+            }
+            return `https://flagcdn.com/w320/${code}.png`;
+        }
+        // Se não encontrar, tenta extrair código de duas letras do final do nome? Não.
+        // Retorna bandeira genérica
+        return 'https://www.soccersite.com/images/flags/default.png';
+    }
+
+    // ------------------------------------------------------------
+    //  extrai nome da liga e gera URL da bandeira
+    // ------------------------------------------------------------
+    function extractLeagueInfo(leagueCard) {
+        const leagueLink = leagueCard.querySelector('.leaguetip');
+        if (!leagueLink) return { league: 'Desconhecida', leagueflag: '' };
+
+        // nome da liga (h2.leaguenameh2)
+        const leagueNameEl = leagueLink.querySelector('h2.leaguenameh2');
+        const league = leagueNameEl ? leagueNameEl.textContent.trim() : 'Liga';
+
+        // país/flag: span.fflag (classe tipo "fflag-Spain")
+        const flagSpan = leagueLink.querySelector('.fflag');
+        let countryName = '';
+        if (flagSpan) {
+            const flagClass = Array.from(flagSpan.classList).find(cls => cls.startsWith('fflag-'));
+            if (flagClass) {
+                countryName = flagClass.replace('fflag-', ''); // "Spain", "England", etc.
+            }
+        }
+
+        const leagueflag = getFlagUrl(countryName);
+        return { league, leagueflag };
+    }
+
+    // ------------------------------------------------------------
+    //  friendly tip transformer
+    // ------------------------------------------------------------
+    function transformTip(rawTip, team1, team2) {
+        if (!rawTip) return rawTip || '';
+        const tip = rawTip.trim().toUpperCase();
+        if (tip === '1') return team1.trim();
+        if (tip === '2') return team2.trim();
+        if (tip === '1X') return `${team1.trim()}/Draw`;
+        if (tip === '2X') return `${team2.trim()}/Draw`;
+        if (tip === 'Y') return 'BTTS';
+        if (tip === 'N') return 'NBTTS';
+        if (tip === 'U') return 'Under 2.5 Goals';
+        if (tip === 'O') return 'Over 2.5 Goals';
+        return rawTip;
+    }
+
+    // ------------------------------------------------------------
+    //  verifica se o jogo já terminou (timestamp + 2h)
+    // ------------------------------------------------------------
+    function isMatchFinished(timestampSec) {
+        if (!timestampSec || isNaN(timestampSec)) return false;
+        const now = Math.floor(Date.now() / 1000);
+        return now > (timestampSec + 2 * 3600);
+    }
+
+    // ------------------------------------------------------------
+    //  determina resultado (win/pending) baseado no raw tip
+    // ------------------------------------------------------------
+    function determineResult(rawTip, score1, score2, timestampSec) {
+        if (!isMatchFinished(timestampSec)) return 'pending';
+        const home = parseInt(score1, 10);
+        const away = parseInt(score2, 10);
+        if (isNaN(home) || isNaN(away)) return 'pending';
+
+        const outcome = (home > away) ? 'H' : (away > home) ? 'A' : 'D';
+        const tip = (rawTip || '').trim().toUpperCase();
+
+        const expected = { '1': 'H', 'X': 'D', '2': 'A' }[tip];
+        if (expected === outcome) return 'win';
+
+        return 'pending';
+    }
+
+    // ------------------------------------------------------------
+    //  parser principal
+    // ------------------------------------------------------------
+    function parseTop10(htmlString) {
+        if (!htmlString || htmlString.trim() === '') return [];
+
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(htmlString, 'text/html');
+
+        const leagueCards = doc.querySelectorAll('.grid.topgrid');
+        const allMatches = [];
+
+        for (let card of leagueCards) {
+            const { league, leagueflag } = extractLeagueInfo(card);
+            const matchNodes = card.querySelectorAll('[itemscope][itemtype="http://schema.org/SportsEvent"]');
+            
+            for (let match of matchNodes) {
+                try {
+                    const teamSpans = match.querySelectorAll('.prediteams .divteam span');
+                    if (teamSpans.length < 2) continue;
+                    const team1 = teamSpans[0]?.textContent.trim() || '';
+                    const team2 = teamSpans[1]?.textContent.trim() || '';
+
+                    let timestampSec = null;
+                    const tsSpan = match.querySelector('.datetip .timezone-date, .datetip .timezone-time');
+                    if (tsSpan && tsSpan.dataset.timezoneTimestamp) {
+                        timestampSec = parseInt(tsSpan.dataset.timezoneTimestamp, 10);
+                    }
+
+                    let dateStr = '', timeStr = '';
+                    if (timestampSec && !isNaN(timestampSec)) {
+                        const d = new Date(timestampSec * 1000);
+                        dateStr = d.getUTCFullYear() + '-' +
+                            String(d.getUTCMonth() + 1).padStart(2, '0') + '-' +
+                            String(d.getUTCDate()).padStart(2, '0');
+                        timeStr = String(d.getUTCHours()).padStart(2, '0') + ':' +
+                            String(d.getUTCMinutes()).padStart(2, '0');
+                    }
+
+                    let rawTip = '';
+                    const tipSpan = match.querySelector('.preditip .nostartip');
+                    if (tipSpan) {
+                        rawTip = tipSpan.textContent.trim();
+                    } else {
+                        const tipDiv = match.querySelector('.preditip div[data-for]');
+                        rawTip = tipDiv ? tipDiv.getAttribute('data-for') : '';
+                    }
+
+                    const displayTip = transformTip(rawTip, team1, team2);
+
+                    const oddsDiv = match.querySelector('.prediodd div');
+                    let odd = oddsDiv ? oddsDiv.textContent.trim() : '';
+
+                    const scorelineDiv = match.querySelector('.prediscore .scoreline');
+                    let score1 = '', score2 = '';
+                    if (scorelineDiv) {
+                        const scoreText = scorelineDiv.textContent.trim();
+                        if (scoreText && scoreText.includes('-')) {
+                            const parts = scoreText.split('-');
+                            if (parts.length === 2) {
+                                score1 = parts[0].trim();
+                                score2 = parts[1].trim();
+                            }
+                        }
+                    }
+
+                    const result = determineResult(rawTip, score1, score2, timestampSec);
+
+                    allMatches.push({
+                        league,
+                        leagueflag,          // agora é uma URL
+                        date: dateStr,
+                        time: timeStr,
+                        team1,
+                        team2,
+                        scoreteam1: score1,
+                        scoreteam2: score2,
+                        tip: displayTip,
+                        odd,
+                        result
+                    });
+                } catch (e) {
+                    console.warn('erro ao processar match', e);
+                }
+            }
+        }
+
+        return allMatches;
+    }
+
+    // ------------------------------------------------------------
+    //  exibição
+    // ------------------------------------------------------------
+    function parseAndDisplay() {
+        const gridDiv = document.getElementById('resultsGrid');
+        const jsonPre = document.getElementById('jsonOutput');
+        const countSpan = document.getElementById('matchCount');
+
+        if (!htmlContentVariable) {
+            gridDiv.innerHTML = '<div class="no-data">❌ Nenhum HTML fornecido. Use setHtmlContent(html).</div>';
+            jsonPre.textContent = '[]';
+            countSpan.textContent = '0 jogos';
+            return;
+        }
+
+        const matches = parseTop10(htmlContentVariable);
+        countSpan.textContent = matches.length + (matches.length === 1 ? ' jogo' : ' jogos');
+
+        if (matches.length === 0) {
+            gridDiv.innerHTML = '<div class="no-data">🔍 Nenhum jogo encontrado (estrutura diferente)</div>';
+            jsonPre.textContent = '[]';
+            return;
+        }
+
+        // agrupar por liga para visualização
+        const grouped = {};
+        matches.forEach(m => {
+            const key = m.league + '||' + m.leagueflag;
+            if (!grouped[key]) grouped[key] = [];
+            grouped[key].push(m);
+        });
+
+        let visualHtml = '';
+        for (let [key, groupMatches] of Object.entries(grouped)) {
+            const [league, flagUrl] = key.split('||');
+            visualHtml += `<div class="league-section">`;
+            visualHtml += `<div class="league-header">`;
+            visualHtml += `<img class="league-flag-img" src="${flagUrl}" alt="${league}" onerror="this.src='https://www.soccersite.com/images/flags/default.png'">`;
+            visualHtml += `<span>${league} (${groupMatches.length})</span>`;
+            visualHtml += `</div>`;
+
+            visualHtml += `<div class="match-row header">
+                <div>Times</div><div>Palpite</div><div>Odd</div><div>Placar</div><div>Início (UTC)</div><div>Resultado</div>
+            </div>`;
+
+            groupMatches.forEach(m => {
+                const scoreDisplay = (m.scoreteam1 && m.scoreteam2) ? `${m.scoreteam1}–${m.scoreteam2}` : '⚽ –';
+                const resultClass = m.result === 'win' ? 'win' : 'pending';
+                visualHtml += `<div class="match-row">
+                    <div class="teams" title="${m.team1} vs ${m.team2}">${m.team1} – ${m.team2}</div>
+                    <div><span class="tip-badge">${m.tip}</span></div>
+                    <div class="odds">${m.odd}</div>
+                    <div class="score-badge">${scoreDisplay}</div>
+                    <div>${m.date ? m.date.substr(5) + ' ' + m.time : '--'}</div>
+                    <div><span class="result-badge ${resultClass}">${m.result}</span></div>
+                </div>`;
+            });
+
+            visualHtml += `</div>`;
+        }
+
+        gridDiv.innerHTML = visualHtml;
+        jsonPre.textContent = JSON.stringify(matches, null, 2);
+    }
+
+    window.addEventListener('load', function() {
+        if (htmlContentVariable) parseAndDisplay();
+    });
+</script>
+</body>
+</html>
